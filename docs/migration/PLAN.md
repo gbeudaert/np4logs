@@ -1,6 +1,6 @@
-# Plan de migration — EventFlow → LogPipe
+# Plan de migration — EventFlow → NP4Logs
 
-> Ce document est la source de vérité pour la migration du projet EventFlow vers LogPipe.  
+> Ce document est la source de vérité pour la migration du projet EventFlow vers NP4Logs.  
 > Il est conçu pour être **auto-suffisant par phase** : chaque agent traitant une phase doit pouvoir le lire sans contexte de session préalable.
 
 ---
@@ -17,11 +17,11 @@ Le projet existant (`eventflow-parent`) est un prototype fonctionnel d'architect
 
 GroupId Maven : `io.eventflow` — Package racine Java : `io.eventflow`
 
-### Où on va — LogPipe
+### Où on va — NP4Logs
 
-LogPipe est un **switch OpenFlow logiciel pour les logs** : un DSL formel (P4/OpenFlow-inspiré) compilable vers un runtime JVM embarqué, Microsoft Sentinel (KQL/DCR) et Google SecOps (YARA-L 2.0). L'agent V1 est standalone et autonome. Le control plane distribué est V2.
+NP4Logs est un **switch OpenFlow logiciel pour les logs** : un DSL formel (P4/OpenFlow-inspiré) compilable vers un runtime JVM embarqué, Microsoft Sentinel (KQL/DCR) et Google SecOps (YARA-L 2.0). L'agent V1 est standalone et autonome. Le control plane distribué est V2.
 
-GroupId Maven cible : `io.logpipe` — Package racine Java : `io.logpipe`
+GroupId Maven cible : `io.np4logs` — Package racine Java : `io.np4logs`
 
 **Référence technique complète** : `CLAUDE.md` à la racine du projet (remplacé en Phase 0).
 
@@ -31,11 +31,11 @@ GroupId Maven cible : `io.logpipe` — Package racine Java : `io.logpipe`
 
 ### Ce qui est réutilisable depuis EventFlow
 
-| Composant EventFlow | Réutilisation dans LogPipe |
+| Composant EventFlow | Réutilisation dans NP4Logs |
 |---------------------|---------------------------|
-| Parser SIGMA (`eventflow-common/sigmarules/`) | Migré vers `logpipe-importer-sigma` avec adaptation vers l'AST DSL |
+| Parser SIGMA (`eventflow-common/sigmarules/`) | Migré vers `np4logs-importer-sigma` avec adaptation vers l'AST DSL |
 | Logique de matching FlowTable/FlowEntry | Inspiration pour le runtime de l'agent — à réécrire en Vert.x event loops |
-| Docker Compose / infrastructure | Adapté dans `logpipe-deployment` |
+| Docker Compose / infrastructure | Adapté dans `np4logs-deployment` |
 | Tests unitaires du parser SIGMA | Migrés avec le module |
 
 **Tout le reste est supprimé** : Controller JPA, MongoDB Panache, Lombok, entités JPA, Flyway, APIs REST EventFlow.
@@ -49,7 +49,7 @@ Phase 0 — Fondation du projet
     │  Renommage, squelette Maven, CLAUDE.md, README
     ▼
 Phase 1 — Modules noyau
-    │  logpipe-core · logpipe-dsl · logpipe-importer-sigma
+    │  np4logs-core · np4logs-dsl · np4logs-importer-sigma
     ▼
 Phase 2 — Compilateur DSL
     │  frontend (ANTLR4) · ir · bytecode · sentinel · secops
@@ -58,7 +58,7 @@ Phase 3 — Agent V1
     │  agent standalone Quarkus · connecteurs · sinks · runtime
     ▼
 Phase 4 — Infrastructure et tests
-       logpipe-testkit · logpipe-headers · logpipe-deployment
+       np4logs-testkit · np4logs-headers · np4logs-deployment
 ```
 
 Phase 5 (Control plane V2) : **non démarrée, hors périmètre des phases ci-dessus.**
@@ -75,7 +75,7 @@ Poser le squelette propre du nouveau projet : renommage complet, structure Maven
 
 **Dans le périmètre :**
 - Supprimer les modules EventFlow (`eventflow-common`, `eventflow-controller`, `eventflow-agent`)
-- Renommer le parent POM : artifactId `logpipe-parent`, groupId `io.logpipe`, version `1.0.0-SNAPSHOT`
+- Renommer le parent POM : artifactId `np4logs-parent`, groupId `io.np4logs`, version `1.0.0-SNAPSHOT`
 - Créer les modules Maven vides listés ci-dessous (POM minimal, répertoires `src/main/java` et `src/test/java`)
 - Remplacer `CLAUDE.md` par le contenu de `review/CLAUDE.md`
 - Écrire le `README.md` final (contenu déjà rédigé — cf. fichier `README.md` à la racine)
@@ -86,33 +86,33 @@ Poser le squelette propre du nouveau projet : renommage complet, structure Maven
 ### Modules Maven à créer
 
 ```
-logpipe-parent (pom.xml racine)
-├── logpipe-core              (packaging jar, pas de dépendance Quarkus)
-├── logpipe-dsl               (packaging jar, pas de dépendance Quarkus)
-├── logpipe-compiler/
+np4logs-parent (pom.xml racine)
+├── np4logs-core              (packaging jar, pas de dépendance Quarkus)
+├── np4logs-dsl               (packaging jar, pas de dépendance Quarkus)
+├── np4logs-compiler/
 │   ├── pom.xml               (module agrégateur)
-│   ├── logpipe-compiler-frontend
-│   ├── logpipe-compiler-ir
-│   ├── logpipe-compiler-bytecode
-│   ├── logpipe-compiler-sentinel
-│   └── logpipe-compiler-secops
-├── logpipe-agent             (packaging jar, Quarkus)
-├── logpipe-importer-sigma    (packaging jar, pas de dépendance Quarkus)
-├── logpipe-testkit           (scope test uniquement)
-└── logpipe-deployment        (pas de src/, contient Docker et docker-compose)
+│   ├── np4logs-compiler-frontend
+│   ├── np4logs-compiler-ir
+│   ├── np4logs-compiler-bytecode
+│   ├── np4logs-compiler-sentinel
+│   └── np4logs-compiler-secops
+├── np4logs-agent             (packaging jar, Quarkus)
+├── np4logs-importer-sigma    (packaging jar, pas de dépendance Quarkus)
+├── np4logs-testkit           (scope test uniquement)
+└── np4logs-deployment        (pas de src/, contient Docker et docker-compose)
 ```
 
 Modules **V2 — à créer vides avec un `README.md` "not implemented"**, ne pas coder :
-- `logpipe-control`
-- `logpipe-management`
-- `logpipe-console`
-- `logpipe-bridges/logpipe-bridge-sentinel`
-- `logpipe-bridges/logpipe-bridge-secops`
+- `np4logs-control`
+- `np4logs-management`
+- `np4logs-console`
+- `np4logs-bridges/np4logs-bridge-sentinel`
+- `np4logs-bridges/np4logs-bridge-secops`
 
 ### État attendu en sortie
 
 - `./mvnw clean install` passe (tous les modules compilent, même vides)
-- `CLAUDE.md` reflète la vision LogPipe (contenu de `review/CLAUDE.md`)
+- `CLAUDE.md` reflète la vision NP4Logs (contenu de `review/CLAUDE.md`)
 - `README.md` est le fichier final rédigé
 - Aucune référence à `io.eventflow` ou `EventFlow` dans les POMs
 
@@ -120,7 +120,7 @@ Modules **V2 — à créer vides avec un `README.md` "not implemented"**, ne pas
 
 - **Pas de Lombok** dans aucun module — les records Java 21 remplacent `@Data`, `@Builder`, etc.
 - **Java 21** — utiliser les features modernes (records, sealed interfaces, pattern matching)
-- **Quarkus 3.x** uniquement dans `logpipe-agent`
+- **Quarkus 3.x** uniquement dans `np4logs-agent`
 - Les versions de dépendances sont gérées dans le parent POM via `<dependencyManagement>`
 
 ---
@@ -139,35 +139,35 @@ Phase 0 terminée : projet compile avec modules vides.
 
 **Dans le périmètre :**
 
-**`logpipe-core`** — types de base, aucune dépendance JPA/MongoDB/Quarkus :
+**`np4logs-core`** — types de base, aucune dépendance JPA/MongoDB/Quarkus :
 - `FieldPath` — chemin typé vers un champ de log (ex. `src_ip`, `event.type`)
 - `LogPacket` — record représentant un log en transit dans le pipeline (header + payload + trail)
 - `SemVer` — record version sémantique
 - Types primitifs du DSL : `IpV4`, `IpV6`, `LogTimestamp`
 - Enums communs : `AlertSeverity`, `SinkType`, `ConnectorType`
 
-**`logpipe-dsl`** — AST et IR, dépend de `logpipe-core` uniquement :
+**`np4logs-dsl`** — AST et IR, dépend de `np4logs-core` uniquement :
 - AST (records immuables, sealed interfaces) pour chaque construction du DSL :
   - `HeaderDecl`, `FieldDecl`, `FieldType`
   - `RegisterDecl`, `RegisterValue`
   - `TableDecl`, `TableKey`, `ActionDecl`
   - `PipelineDecl`, `SequenceExpr`, `ApplyStmt`
-  - `LogPipeProgram` — nœud racine
+  - `NP4LogsProgram` — nœud racine
 - IR (Intermediate Representation) : version aplatie et validée de l'AST, optimisable
 - `Diagnostic` — erreur/warning/info avec position dans le source (utilisé par le frontend)
 
-**`logpipe-importer-sigma`** — conversion règles Sigma → AST LogPipe, dépend de `logpipe-dsl` :
+**`np4logs-importer-sigma`** — conversion règles Sigma → AST NP4Logs, dépend de `np4logs-dsl` :
 - Migrer le parser SIGMA existant depuis `eventflow-common/sigmarules/`
-- Adapter la sortie pour produire un `LogPipeProgram` (AST)
+- Adapter la sortie pour produire un `NP4LogsProgram` (AST)
 - Conserver les tests unitaires existants, les adapter à la nouvelle API
 
 **Hors périmètre :** ANTLR4, ByteBuddy, Quarkus, tout code compilateur ou agent.
 
 ### État attendu en sortie
 
-- `logpipe-core` et `logpipe-dsl` : types compilés, zéro dépendance externe hors Jackson
-- `logpipe-importer-sigma` : peut convertir une règle SIGMA YAML en `LogPipeProgram`
-- Tests unitaires de l'importer passent (`./mvnw test -pl logpipe-importer-sigma`)
+- `np4logs-core` et `np4logs-dsl` : types compilés, zéro dépendance externe hors Jackson
+- `np4logs-importer-sigma` : peut convertir une règle SIGMA YAML en `NP4LogsProgram`
+- Tests unitaires de l'importer passent (`./mvnw test -pl np4logs-importer-sigma`)
 - L'AST est **considéré stable** — toute modification ultérieure est un breaking change
 
 ### Contraintes
@@ -176,7 +176,7 @@ Phase 0 terminée : projet compile avec modules vides.
 - **`Instant` et `Duration`** pour le temps — jamais `Date`, `long` millis, `Calendar`
 - **`UUID`** pour les identifiants techniques, `String` pour les identifiants métier (rule_key)
 - **`sealed interface`** pour les ADT de l'AST — toujours `sealed interface X permits A, B, C`
-- Javadoc obligatoire sur toutes les classes et méthodes publiques de `logpipe-dsl`
+- Javadoc obligatoire sur toutes les classes et méthodes publiques de `np4logs-dsl`
 
 ### Points d'attention
 
@@ -194,17 +194,17 @@ Implémenter le compilateur complet : parsing d'un fichier `.lp` → analyse sta
 
 ### Prérequis
 
-Phase 1 terminée et AST stable (`logpipe-core`, `logpipe-dsl` compilés et testés).
+Phase 1 terminée et AST stable (`np4logs-core`, `np4logs-dsl` compilés et testés).
 
 ### Périmètre
 
 Les cinq sous-modules du compilateur sont développés **dans cet ordre strict** (chaque étape dépend de la précédente) :
 
-#### `logpipe-compiler-frontend`
+#### `np4logs-compiler-frontend`
 
-- Grammaire ANTLR4 : fichier `LogPipeDsl.g4` dans `src/main/antlr4/`
+- Grammaire ANTLR4 : fichier `NP4LogsDsl.g4` dans `src/main/antlr4/`
 - La grammaire couvre les 7 blocs du DSL : `header`, `register`, `table`, `action`, `pipeline`, `sequence`, `policy`
-- Visiteur ANTLR → `AstBuilder` qui produit un `LogPipeProgram`
+- Visiteur ANTLR → `AstBuilder` qui produit un `NP4LogsProgram`
 - Pipeline d'analyseurs statiques (`AnalyzerPipeline`) :
   - Vérification des types de champs
   - Détection des actions non déclarées
@@ -213,13 +213,13 @@ Les cinq sous-modules du compilateur sont développés **dans cet ordre strict**
 - Chaque analyseur émet des `Diagnostic` (erreur/warning/info) avec position source
 - Tests : property-based avec jqwik sur les invariants de la grammaire ; golden files pour les cas nominaux
 
-#### `logpipe-compiler-ir`
+#### `np4logs-compiler-ir`
 
-- `IrBuilder` : transforme le `LogPipeProgram` (AST) en IR aplati et validé
+- `IrBuilder` : transforme le `NP4LogsProgram` (AST) en IR aplati et validé
 - Optimiseur : fusion de tables compatibles, élimination de règles mortes (priorité shadow)
 - L'IR est le contrat entre le frontend et tous les backends — **toute modification est un breaking change**
 
-#### `logpipe-compiler-bytecode`
+#### `np4logs-compiler-bytecode`
 
 - Backend JVM via **ByteBuddy**
 - Génère une classe Java par pipeline, chargeable via `ClassLoader`
@@ -227,7 +227,7 @@ Les cinq sous-modules du compilateur sont développés **dans cet ordre strict**
 - Interface produite : `CompiledPipeline` — méthode `process(LogPacket): ProcessingResult`
 - Tests JMH pour valider les performances du bytecode généré
 
-#### `logpipe-compiler-sentinel`
+#### `np4logs-compiler-sentinel`
 
 - Backend KQL/DCR : produit des règles Microsoft Sentinel déployables
 - Types de règles générés selon la construction DSL :
@@ -236,7 +236,7 @@ Les cinq sous-modules du compilateur sont développés **dans cet ordre strict**
 - Sortie : `SentinelCompilationResult` contenant les fichiers ARM/JSON des règles
 - Tests golden files : pour chaque règle DSL de référence, vérifier le KQL produit
 
-#### `logpipe-compiler-secops`
+#### `np4logs-compiler-secops`
 
 - Backend YARA-L 2.0 : produit des règles Google SecOps déployables
 - Correspondances :
@@ -250,7 +250,7 @@ Les cinq sous-modules du compilateur sont développés **dans cet ordre strict**
 
 ```java
 // Point d'entrée unique
-public interface LogPipeCompiler {
+public interface NP4LogsCompiler {
     CompilationResult compile(Path sourcePath, Set<CompilerTarget> targets);
     CompilationResult compile(String source, Set<CompilerTarget> targets);
 }
@@ -260,7 +260,7 @@ public enum CompilerTarget { BYTECODE_JVM, SENTINEL, SECOPS }
 
 ### État attendu en sortie
 
-- `./mvnw test -pl logpipe-compiler/logpipe-compiler-frontend` passe
+- `./mvnw test -pl np4logs-compiler/np4logs-compiler-frontend` passe
 - Une règle `.lp` complète (ex. détection brute-force du README) compile vers les trois cibles sans erreur
 - Les tests d'équivalence Sentinel/SecOps passent sur le jeu de règles de référence
 - Aucune génération de classe au runtime dans un contexte GraalVM natif
@@ -282,12 +282,12 @@ Implémenter l'agent autonome Quarkus : il charge des règles compilées (byteco
 
 ### Prérequis
 
-- Phase 1 terminée (`logpipe-core`, `logpipe-dsl` stables)
-- Phase 2 sous-module `logpipe-compiler-bytecode` opérationnel (interface `CompiledPipeline` disponible)
+- Phase 1 terminée (`np4logs-core`, `np4logs-dsl` stables)
+- Phase 2 sous-module `np4logs-compiler-bytecode` opérationnel (interface `CompiledPipeline` disponible)
 
 ### Périmètre
 
-#### Connecteurs (`io.logpipe.agent.connectors`)
+#### Connecteurs (`io.np4logs.agent.connectors`)
 
 Interface à implémenter : `LogConnector` — émet un `Multi<LogPacket>` (Mutiny).
 
@@ -298,7 +298,7 @@ Interface à implémenter : `LogConnector` — émet un `Multi<LogPacket>` (Muti
 | OTLP | OTLP/gRPC ou HTTP | Logs Data Model OTel |
 | Syslog | UDP/TCP RFC 5424 | Parser inclus |
 
-#### Runtime data plane (`io.logpipe.agent.engine`)
+#### Runtime data plane (`io.np4logs.agent.engine`)
 
 - Charge le bytecode compilé depuis un fichier local (V1) ou depuis la mémoire (V2)
 - Exécute `CompiledPipeline.process(LogPacket)` pour chaque log entrant
@@ -307,7 +307,7 @@ Interface à implémenter : `LogConnector` — émet un `Multi<LogPacket>` (Muti
 - Backpressure : files bornées, retour 429 si saturation, jamais bloquer indéfiniment
 - `Trail INT-log` : chaque `LogPacket` accumule la liste des règles déclenchées (auditabilité)
 
-#### Sinks (`io.logpipe.agent.sinks`)
+#### Sinks (`io.np4logs.agent.sinks`)
 
 Interface à implémenter : `LogSink` — méthodes `send`, `sendBatch`, `close`. **Virtual threads** (`@RunOnVirtualThread`) car I/O-bound.
 
@@ -324,7 +324,7 @@ Retry + backoff via SmallRye Fault Tolerance (`@Retry`, `@CircuitBreaker`) sur t
 
 #### Mode hybride (V1)
 
-- L'agent charge un fichier de règles `.lp` au démarrage, le compile via `LogPipeCompiler`, et charge le bytecode résultant
+- L'agent charge un fichier de règles `.lp` au démarrage, le compile via `NP4LogsCompiler`, et charge le bytecode résultant
 - La recompilation à chaud sur modification du fichier est optionnelle (Quarkus `@Startup` + Watcher)
 - Pas de communication avec un contrôleur distant en V1
 
@@ -332,23 +332,23 @@ Retry + backoff via SmallRye Fault Tolerance (`@Retry`, `@CircuitBreaker`) sur t
 
 - **Hibernate Reactive + Panache (Postgres)** pour l'état des registers qui doit survivre à un redémarrage
 - Les registers à durée de vie courte (< 60s) peuvent rester en mémoire (Caffeine, shardé par hash)
-- **Pas de MongoDB** dans LogPipe
+- **Pas de MongoDB** dans NP4Logs
 
 #### Configuration
 
 Toute la configuration via `application.properties` et `@ConfigMapping`. Aucune valeur hardcodée.
 
 ```properties
-logpipe.agent.rules-file=rules/auth_detect.lp
-logpipe.connector.rest.enabled=true
-logpipe.connector.kafka.bootstrap-servers=localhost:9092
-logpipe.sink.sentinel.dcr-endpoint=https://...
-logpipe.sink.file.path=logs/output
+np4logs.agent.rules-file=rules/auth_detect.lp
+np4logs.connector.rest.enabled=true
+np4logs.connector.kafka.bootstrap-servers=localhost:9092
+np4logs.sink.sentinel.dcr-endpoint=https://...
+np4logs.sink.file.path=logs/output
 ```
 
 ### État attendu en sortie
 
-- L'agent démarre avec `./mvnw quarkus:dev -pl logpipe-agent`
+- L'agent démarre avec `./mvnw quarkus:dev -pl np4logs-agent`
 - Envoyer un log JSON sur `POST /api/v1/logs/in` déclenche le pipeline et route vers au moins un sink
 - Les tests `@QuarkusTest` + Testcontainers (Postgres, Kafka) passent
 - `./mvnw clean install` passe sans erreur
@@ -370,35 +370,35 @@ logpipe.sink.file.path=logs/output
 
 ### Objectif
 
-Compléter l'écosystème : bibliothèques de headers sémantiques, kit de tests partagé, et déploiement Docker. Cette phase peut démarrer en parallèle de la Phase 3 sur les composants indépendants (`logpipe-headers`, `logpipe-testkit`).
+Compléter l'écosystème : bibliothèques de headers sémantiques, kit de tests partagé, et déploiement Docker. Cette phase peut démarrer en parallèle de la Phase 3 sur les composants indépendants (`np4logs-headers`, `np4logs-testkit`).
 
 ### Prérequis
 
-- Phase 1 terminée pour `logpipe-testkit` et `logpipe-headers`
-- Phase 3 terminée pour `logpipe-deployment`
+- Phase 1 terminée pour `np4logs-testkit` et `np4logs-headers`
+- Phase 3 terminée pour `np4logs-deployment`
 
 ### Périmètre
 
-#### `logpipe-testkit`
+#### `np4logs-testkit`
 
 - Datasets de référence pour les benchmarks : HDFS, BGL, Thunderbird (chemins vers ressources de test)
 - Utilitaires `@QuarkusTest` partagés : factories de `LogPacket`, assertions customs
 - Générateur d'événements synthétiques (remplace `test-environment/event-generator/`)
 - Testcontainers helpers : Postgres, Kafka, démarrage agent en mode test
 
-#### `logpipe-headers` (sous-modules)
+#### `np4logs-headers` (sous-modules)
 
 Bibliothèques de `HeaderDecl` prégénérées pour les schémas standards, utilisables dans les fichiers `.lp` via `import` :
 
-- `logpipe-headers-ocsf` — Open Cybersecurity Schema Framework v1.3+
-- `logpipe-headers-ecs` — Elastic Common Schema (mapping)
-- `logpipe-headers-otel` — OpenTelemetry Logs Data Model
+- `np4logs-headers-ocsf` — Open Cybersecurity Schema Framework v1.3+
+- `np4logs-headers-ecs` — Elastic Common Schema (mapping)
+- `np4logs-headers-otel` — OpenTelemetry Logs Data Model
 
 Générés via annotation processor au build time (pas de réflexion runtime).
 
-#### `logpipe-deployment`
+#### `np4logs-deployment`
 
-- `Dockerfile` pour `logpipe-agent` (JVM et profil natif GraalVM)
+- `Dockerfile` pour `np4logs-agent` (JVM et profil natif GraalVM)
 - `docker-compose.yml` : agent + Postgres + Kafka (développement local)
 - Suppression des services EventFlow obsolètes (MongoDB, Controller, Wazuh, Mininet, OVS)
 - Grafana + Prometheus : conserver pour les métriques Micrometer de l'agent
@@ -416,7 +416,7 @@ Générés via annotation processor au build time (pas de réflexion runtime).
 > **Non démarrée. Hors périmètre de la migration.**  
 > Démarrer uniquement après une release V1 stable et utile en standalone.
 
-Modules concernés : `logpipe-control`, `logpipe-management`, `logpipe-console`, `logpipe-bridges/`.
+Modules concernés : `np4logs-control`, `np4logs-management`, `np4logs-console`, `np4logs-bridges/`.
 
 Concepts clés V2 (pour référence future) :
 - Push de règles à chaud depuis le contrôleur vers les agents via gRPC
@@ -443,7 +443,10 @@ Concepts clés V2 (pour référence future) :
 
 ### Références
 
-- `CLAUDE.md` — conventions de code, stack, patterns à suivre
-- `review/CLAUDE.md` — document source de la vision LogPipe (archivé après Phase 0)
-- `review/synthese_generale_v2.docx` — genèse intellectuelle du projet (P4CEP, Petr4, OpenFlow for Logs)
+- `CLAUDE.md` — conventions de code, stack, patterns à suivre (source de vérité pour l'agent IA)
 - `README.md` — présentation du projet
+- `docs/specs/specs_fonctionnelles_NP4Logs_v2.md` (SF-NP4Logs-v2.0) — vision produit, cas d'usage, parcours utilisateurs
+- `docs/specs/specs_techniques_NP4Logs_v3_java.md` (ST-NP4Logs-v3.0-java) — architecture Java/Quarkus, modèle de données, ADRs
+- `docs/specs/specs_agent_NP4Logs_v1.md` (SA-NP4Logs-Agent-v1.0) — agent V1 standalone : connecteurs, sinks, mode hybride
+
+> Note : le dossier `review/` (qui contenait `CLAUDE.md` et `synthese_generale_v2.docx`) a été archivé et supprimé en Phase 0. Son contenu a été intégré dans `CLAUDE.md` et les specs ci-dessus.

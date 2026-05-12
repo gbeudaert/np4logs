@@ -1,20 +1,20 @@
-# LogPipe
+# NP4Logs
 
-LogPipe est une réflexion personnelle sur le traitement des logs, née d'un stage en SOC dont le sujet était : *comment optimiser le traitement des alertes ?* — et de quelques années de développement logiciel avec une sensibilité pour les problématiques de sécurité. Ce n'est pas une solution prête pour la production — c'est une exploration, en code, d'une idée qui m'a trotté dans la tête : **et si on traitait les logs exactement comme des paquets réseau ?**
+NP4Logs est une réflexion personnelle sur le traitement des logs, née d'un stage en SOC dont le sujet était : *comment optimiser le traitement des alertes ?* — et de quelques années de développement logiciel avec une sensibilité pour les problématiques de sécurité. Ce n'est pas une solution prête pour la production — c'est une exploration, en code, d'une idée qui m'a trotté dans la tête : **et si on traitait les logs exactement comme des paquets réseau ?**
 
-Les SIEM du marché (Sentinel, Splunk, Elastic, SecOps) fonctionnent tous sur le même paradigme : ingérer massivement, indexer, interroger *après coup*. Ça marche bien pour le forensique et le hunting, mais ça génère les mêmes frictions partout — des coûts d'ingestion qui explosent avec le volume, une latence qui se compte en minutes entre la production d'un log et la détection d'un incident, des règles qui se contredisent silencieusement, et un format propriétaire par plateforme qui rend chaque migration douloureuse. LogPipe est une tentative de s'attaquer à ces frictions en empruntant les modèles du monde réseau.
+Les SIEM du marché (Sentinel, Splunk, Elastic, SecOps) fonctionnent tous sur le même paradigme : ingérer massivement, indexer, interroger *après coup*. Ça marche bien pour le forensique et le hunting, mais ça génère les mêmes frictions partout — des coûts d'ingestion qui explosent avec le volume, une latence qui se compte en minutes entre la production d'un log et la détection d'un incident, des règles qui se contredisent silencieusement, et un format propriétaire par plateforme qui rend chaque migration douloureuse. NP4Logs est une tentative de s'attaquer à ces frictions en empruntant les modèles du monde réseau.
 
 ---
 
 ## L'idée
 
-Un log structuré ressemble à un paquet réseau : un en-tête typé (source, timestamp, sévérité), un payload, une chaîne de traitement. Les architectures SDN ont résolu ce problème pour les paquets. LogPipe les transpose aux logs, en s'appuyant sur deux modèles complémentaires.
+Un log structuré ressemble à un paquet réseau : un en-tête typé (source, timestamp, sévérité), un payload, une chaîne de traitement. Les architectures SDN ont résolu ce problème pour les paquets. NP4Logs les transpose aux logs, en s'appuyant sur deux modèles complémentaires.
 
 ### P4 — le modèle de traitement
 
 [P4](https://p4.org/) est un langage dédié aux plans de données réseau. Sa structure se transpose naturellement aux logs : un parser déclaratif extrait les champs, des tables *match-action* stateful appliquent les règles par priorité, des *registers* accumulent l'état entre logs partageant une même clé (une IP, un utilisateur, une session). Le tout sans boucle et sans récursion — ce qui garantit la terminaison et rend l'analyse statique possible.
 
-LogPipe s'en inspire pour définir un **DSL formel** (fichiers `.lp`) : on décrit le traitement souhaité de façon déclarative, et le compilateur se charge de le traduire vers les cibles souhaitées.
+NP4Logs s'en inspire pour définir un **DSL formel** (fichiers `.lp`) : on décrit le traitement souhaité de façon déclarative, et le compilateur se charge de le traduire vers les cibles souhaitées.
 
 ### OpenFlow — le modèle d'orchestration
 
@@ -29,7 +29,7 @@ LogPipe s'en inspire pour définir un **DSL formel** (fichiers `.lp`) : on décr
           │
           ▼
   ┌───────────────────────────────────────┐
-  │         Agent LogPipe (V1)            │
+  │         Agent NP4Logs (V1)            │
   │                                       │
   │  ┌────────────────────────────────┐   │
   │  │  Pipeline match-action         │   │
@@ -95,18 +95,18 @@ La même règle compilée vers Sentinel devient une *NRT analytics rule* KQL. Co
 ## Structure du projet
 
 ```
-logpipe-parent
-├── logpipe-core                    # types communs (UUID, Instant, FieldPath…)
-├── logpipe-dsl                     # AST et IR du DSL
-├── logpipe-compiler/
-│   ├── logpipe-compiler-frontend   # grammaire ANTLR4 + analyse statique
-│   ├── logpipe-compiler-ir         # IR + optimiseur
-│   ├── logpipe-compiler-bytecode   # backend JVM (ByteBuddy)
-│   ├── logpipe-compiler-sentinel   # backend KQL/DCR/ARM
-│   └── logpipe-compiler-secops     # backend YARA-L 2.0
-├── logpipe-agent                   # agent autonome Quarkus (cœur V1)
-├── logpipe-importer-sigma          # import de règles Sigma existantes → DSL
-└── logpipe-deployment              # Dockerfiles, docker-compose
+np4logs-parent
+├── np4logs-core                    # types communs (UUID, Instant, FieldPath…)
+├── np4logs-dsl                     # AST et IR du DSL
+├── np4logs-compiler/
+│   ├── np4logs-compiler-frontend   # grammaire ANTLR4 + analyse statique
+│   ├── np4logs-compiler-ir         # IR + optimiseur
+│   ├── np4logs-compiler-bytecode   # backend JVM (ByteBuddy)
+│   ├── np4logs-compiler-sentinel   # backend KQL/DCR/ARM
+│   └── np4logs-compiler-secops     # backend YARA-L 2.0
+├── np4logs-agent                   # agent autonome Quarkus (cœur V1)
+├── np4logs-importer-sigma          # import de règles Sigma existantes → DSL
+└── np4logs-deployment              # Dockerfiles, docker-compose
 ```
 
 ---

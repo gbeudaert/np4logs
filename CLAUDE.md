@@ -1,14 +1,14 @@
-# LogPipe — Contexte projet pour Claude Code
+# NP4Logs — Contexte projet pour Claude Code
 
-> Ce fichier est lu automatiquement par Claude Code en début de session. Il contient le contexte global du projet. Pour le contexte spécifique à un sous-projet, voir `logpipe-*/CLAUDE.md`.
+> Ce fichier est lu automatiquement par Claude Code en début de session. Il contient le contexte global du projet. Pour le contexte spécifique à un sous-projet, voir `np4logs-*/CLAUDE.md`.
 
 ## 1. Le projet en une phrase
 
-**LogPipe est un switch OpenFlow logiciel pour les logs**, écrit en Java 21 + Quarkus 3.x, qui compile un DSL formel (inspiré de P4 et OpenFlow) vers Microsoft Sentinel (KQL/DCR) et Google SecOps (YARA-L 2.0), et qui exécute ce même DSL en natif via un runtime distribué.
+**NP4Logs est un switch OpenFlow logiciel pour les logs**, écrit en Java 21 + Quarkus 3.x, qui compile un DSL formel (inspiré de P4 et OpenFlow) vers Microsoft Sentinel (KQL/DCR) et Google SecOps (YARA-L 2.0), et qui exécute ce même DSL en natif via un runtime distribué.
 
 ## 2. Concepts clés (glossaire impératif)
 
-- **DSL LogPipe** : langage déclaratif inspiré de P4. Sections : `header`, `register`, `table`, `action`, `pipeline`, `sequence`, `policy`. Fichiers `.lp`.
+- **DSL NP4Logs** : langage déclaratif inspiré de P4. Sections : `header`, `register`, `table`, `action`, `pipeline`, `sequence`, `policy`. Fichiers `.lp`.
 - **Header** : schéma typé d'un log entrant. Aligné par défaut sur OCSF, ECS ou OTel.
 - **Register** : mémoire d'état partagée entre logs partageant une clé, avec fenêtre temporelle (équivalent des registers P4).
 - **Table** : règle match-action avec priorité explicite et timeouts (équivalent flow table OpenFlow).
@@ -29,7 +29,7 @@
 - **Persistence** : Hibernate Reactive avec Panache (Postgres)
 - **HTTP/REST** : RESTEasy Reactive
 - **gRPC** : Quarkus gRPC (basé Vert.x)
-- **Parsing DSL** : ANTLR4 (fichier `LogPipeDsl.g4`)
+- **Parsing DSL** : ANTLR4 (fichier `NP4LogsDsl.g4`)
 - **Génération bytecode** : ByteBuddy (compilation DSL → bytecode JVM exécutable par HotSpot)
 - **Cache / Registers** : Caffeine (sharded par hash)
 - **Raft (V2)** : Atomix 3.x
@@ -45,36 +45,36 @@
 ## 4. Architecture en arbre — modules Maven
 
 ```
-logpipe-parent (parent POM, gestion versions, profils native)
+np4logs-parent (parent POM, gestion versions, profils native)
 │
-├── logpipe-core              # types communs (UUID, SemVer, FieldPath, etc.)
-├── logpipe-dsl               # AST, IR (records immuables)
+├── np4logs-core              # types communs (UUID, SemVer, FieldPath, etc.)
+├── np4logs-dsl               # AST, IR (records immuables)
 │
-├── logpipe-compiler          # compilateur (cf. logpipe-compiler/CLAUDE.md)
-│   ├── logpipe-compiler-frontend     # parser ANTLR + analyse statique
-│   ├── logpipe-compiler-ir           # IR + optimiseur
-│   ├── logpipe-compiler-bytecode     # backend bytecode JVM (ByteBuddy)
-│   ├── logpipe-compiler-sentinel     # backend KQL/DCR/ARM
-│   └── logpipe-compiler-secops       # backend YARA-L 2.0
+├── np4logs-compiler          # compilateur (cf. np4logs-compiler/CLAUDE.md)
+│   ├── np4logs-compiler-frontend     # parser ANTLR + analyse statique
+│   ├── np4logs-compiler-ir           # IR + optimiseur
+│   ├── np4logs-compiler-bytecode     # backend bytecode JVM (ByteBuddy)
+│   ├── np4logs-compiler-sentinel     # backend KQL/DCR/ARM
+│   └── np4logs-compiler-secops       # backend YARA-L 2.0
 │
-├── logpipe-agent             # agent autonome (V0/V1, cf. logpipe-agent/CLAUDE.md)
+├── np4logs-agent             # agent autonome (V0/V1, cf. np4logs-agent/CLAUDE.md)
 │
-├── logpipe-control           # control plane (V2, cf. logpipe-control/CLAUDE.md)
-├── logpipe-management        # catalogue, audit (V2)
-├── logpipe-console           # console web (V2)
+├── np4logs-control           # control plane (V2, cf. np4logs-control/CLAUDE.md)
+├── np4logs-management        # catalogue, audit (V2)
+├── np4logs-console           # console web (V2)
 │
-├── logpipe-bridges           # bridges SIEM
-│   ├── logpipe-bridge-sentinel
-│   └── logpipe-bridge-secops
+├── np4logs-bridges           # bridges SIEM
+│   ├── np4logs-bridge-sentinel
+│   └── np4logs-bridge-secops
 │
-├── logpipe-headers           # bibliothèques de headers générées
-│   ├── logpipe-headers-ocsf
-│   ├── logpipe-headers-ecs
-│   └── logpipe-headers-otel
+├── np4logs-headers           # bibliothèques de headers générées
+│   ├── np4logs-headers-ocsf
+│   ├── np4logs-headers-ecs
+│   └── np4logs-headers-otel
 │
-├── logpipe-importer-sigma    # Sigma YAML → DSL
-├── logpipe-testkit           # utilitaires tests, datasets de référence
-└── logpipe-deployment        # Helm chart, Dockerfiles
+├── np4logs-importer-sigma    # Sigma YAML → DSL
+├── np4logs-testkit           # utilitaires tests, datasets de référence
+└── np4logs-deployment        # Helm chart, Dockerfiles
 ```
 
 ## 5. Roadmap (version short)
@@ -125,7 +125,7 @@ Pour tout code destiné au binaire natif (data plane, agent) :
 - Tester avec `@QuarkusIntegrationTest` qui lance les tests contre le binaire natif.
 - **Pas de `Class.forName(unknownClass)`** : tout doit être référencé statiquement.
 
-Voir `logpipe-agent/CLAUDE.md` pour les contraintes spécifiques natif sur l'agent.
+Voir `np4logs-agent/CLAUDE.md` pour les contraintes spécifiques natif sur l'agent.
 
 ### 6.5 Sécurité
 
@@ -139,32 +139,32 @@ Voir `logpipe-agent/CLAUDE.md` pour les contraintes spécifiques natif sur l'age
 
 ### Pour ajouter un nouveau connecteur d'entrée
 
-1. Module : `logpipe-agent/src/main/java/io/logpipe/agent/connectors/<nom>/`
-2. Implémenter l'interface `LogConnector` (cf. `logpipe-agent/CLAUDE.md`).
+1. Module : `np4logs-agent/src/main/java/io/np4logs/agent/connectors/<nom>/`
+2. Implémenter l'interface `LogConnector` (cf. `np4logs-agent/CLAUDE.md`).
 3. Émettre des `LogPacket` sur un `Multi<LogPacket>` via Mutiny.
-4. Config : préfixe `logpipe.connector.<nom>.*` dans `application.properties`.
+4. Config : préfixe `np4logs.connector.<nom>.*` dans `application.properties`.
 5. Tests : `@QuarkusTest` + Testcontainers pour les dépendances externes.
 6. Doc : ajouter une section dans `docs/connectors/<nom>.md`.
 
 ### Pour ajouter un nouveau sink
 
-1. Module : `logpipe-agent/src/main/java/io/logpipe/agent/sinks/<nom>/`
+1. Module : `np4logs-agent/src/main/java/io/np4logs/agent/sinks/<nom>/`
 2. Implémenter `LogSink` (méthodes `send`, `sendBatch`, `close`).
 3. Sur virtual threads (`@RunOnVirtualThread`) car I/O-bound.
 4. Retry + backoff via SmallRye Fault Tolerance (`@Retry`, `@CircuitBreaker`).
-5. Config : préfixe `logpipe.sink.<nom>.*`.
+5. Config : préfixe `np4logs.sink.<nom>.*`.
 
 ### Pour ajouter un nouveau backend de compilation
 
-1. Module : `logpipe-compiler-<nom>/`
-2. Implémenter `CompilerBackend` : `CompilationResult compile(LogPipeProgram program)`.
+1. Module : `np4logs-compiler-<nom>/`
+2. Implémenter `CompilerBackend` : `CompilationResult compile(NP4LogsProgram program)`.
 3. Templates Qute dans `src/main/resources/templates/`.
 4. Tests golden files : `src/test/resources/golden/`.
 5. Ajouter aux tests d'équivalence cross-cibles (V2).
 
 ### Pour ajouter une vérification statique
 
-1. Module : `logpipe-compiler-frontend/src/main/java/io/logpipe/compiler/frontend/analyzer/`
+1. Module : `np4logs-compiler-frontend/src/main/java/io/np4logs/compiler/frontend/analyzer/`
 2. Étendre `BaseAnalyzer` (visiteur AST).
 3. Émettre des `Diagnostic` (erreur, warning, info) avec position dans le source.
 4. Enregistrer dans `AnalyzerPipeline.DEFAULT_ANALYZERS`.
@@ -172,9 +172,9 @@ Voir `logpipe-agent/CLAUDE.md` pour les contraintes spécifiques natif sur l'age
 
 ### Pour ajouter une construction au DSL
 
-1. Modifier `LogPipeDsl.g4` (ANTLR grammar).
+1. Modifier `NP4LogsDsl.g4` (ANTLR grammar).
 2. Étendre `AstBuilder` (visiteur ANTLR).
-3. Ajouter le type dans `logpipe-dsl/...AST.java`.
+3. Ajouter le type dans `np4logs-dsl/...AST.java`.
 4. Étendre les analyzers concernés.
 5. Étendre l'IR builder.
 6. Étendre TOUS les backends (bytecode, Sentinel, SecOps) — la parité stricte est obligatoire.
@@ -231,9 +231,10 @@ Voir `logpipe-agent/CLAUDE.md` pour les contraintes spécifiques natif sur l'age
 
 Pour le détail au-delà de ce contexte macro :
 
-- **SF-LogPipe-v2.0** (spec fonctionnelle) : vision produit, cas d'usage, exigences fonctionnelles, parcours utilisateurs.
-- **ST-LogPipe-v3.0-java** (spec technique plateforme complète) : architecture détaillée, modèle de données complet, sécurité, déploiement SaaS, ADRs.
-- **SA-LogPipe-Agent-v1.0** (spec agent V1) : focus agent autonome, connecteurs, sinks, mode hybride.
+- **SF-NP4Logs-v2.0** — `docs/specs/specs_fonctionnelles_NP4Logs_v2.md` : vision produit, cas d'usage, exigences fonctionnelles, parcours utilisateurs.
+- **ST-NP4Logs-v3.0-java** — `docs/specs/specs_techniques_NP4Logs_v3_java.md` : architecture détaillée, modèle de données complet, sécurité, déploiement SaaS, ADRs.
+- **SA-NP4Logs-Agent-v1.0** — `docs/specs/specs_agent_NP4Logs_v1.md` : focus agent autonome, connecteurs, sinks, mode hybride.
+- **Plan de migration** — `docs/migration/PLAN.md` : phases de migration EventFlow → NP4Logs, état d'avancement.
 
 Ces documents ne sont **pas** à charger systématiquement. L'agent IA doit s'appuyer sur ce CLAUDE.md et les CLAUDE.md de sous-projet par défaut, et ne charger les specs détaillées que pour des questions précises (ex. « quelle est la grammaire EBNF complète ? »).
 

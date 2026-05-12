@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>io.np4logs</groupId>
+        <artifactId>np4logs-parent</artifactId>
+        <version>1.0.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>np4logs-bridges</artifactId>
+    <packaging>pom</packaging>
+    <name>NP4Logs Bridges</name>
+    <description>V2 — non implémenté. Bridges SIEM natifs (Sentinel, SecOps).</description>
+
+    <modules>
+        <module>np4logs-bridge-sentinel</module>
+        <module>np4logs-bridge-secops</module>
+    </modules>
+
+</project>
