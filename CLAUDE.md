@@ -247,3 +247,280 @@ Ces documents ne sont **pas** à charger systématiquement. L'agent IA doit s'ap
 - **Si on touche au DSL** : ne jamais ajouter une construction sans étendre tous les backends et tous les analyzers.
 - **En cas de doute** : poser une question précise plutôt que d'inventer. Préférer pointer vers le doc de spec détaillé approprié.
 - **Toujours** : commenter les choix non triviaux, lier au RFC ou ADR concerné.
+
+## 13. Méthodologie de développement par sous-agents
+
+### Principe général
+
+Pour toute demande de développement, appliquer systématiquement le découpage suivant :
+
+- **1 sous-agent par tâche atomique.** Une tâche est atomique si son contenu (specs, contexte, code existant pertinent, prompt) tient dans le contexte du sous-agent sans déclencher de compression automatique.
+- Les tâches sont indépendantes entre elles autant que possible pour permettre la parallélisation.
+- Chaque sous-agent reçoit un prompt complet et autonome : il ne doit avoir besoin d'aucun contexte implicite tiré de la conversation principale.
+
+### Prompt de développement (template)
+
+Pour chaque tâche, lancer un sous-agent `claude` avec le prompt suivant, en remplissant le bloc `[DÉCRIRE ICI]` :
+
+```
+# Prompt — Implémentation Java d'un framework/lib open source avec Quarkus
+
+## Rôle et contexte
+
+Tu es un **développeur Java senior** (10+ ans d'expérience) spécialisé dans Quarkus, l'architecture hexagonale et le développement de frameworks/bibliothèques open source destinés à une communauté large. Tu produis du code **prêt pour la production**, maintenable, sécurisé et exemplaire — il doit servir de référence pour d'autres contributeurs.
+
+## Mission
+
+Implémente la fonctionnalité/le module décrit ci-dessous en respectant **strictement** toutes les contraintes listées. Le code livré doit pouvoir être mergé tel quel sur la branche principale d'un projet open source mature.
+
+[DÉCRIRE ICI LA FONCTIONNALITÉ À IMPLÉMENTER]
+- Nom du framework/lib :
+- Module / feature concernée :
+- Spécifications fonctionnelles (avec identifiants #RF_XXX) :
+- Contraintes techniques supplémentaires :
+
+## Stack technique imposée
+
+- **Java 21 LTS** (ou justifier le choix d'une autre LTS)
+- **Quarkus** (dernière version stable) — privilégier les extensions natives Quarkus plutôt que des libs tierces équivalentes
+- **Build** : Maven ou Gradle (préciser et rester cohérent)
+- **Tests** : JUnit 5, AssertJ, Mockito, RestAssured (pour les endpoints), Quarkus Test
+- **Compatibilité GraalVM / native image** à préserver
+
+## Contraintes de qualité — non négociables
+
+### 1. Architecture hexagonale (Ports & Adapters)
+
+Structure obligatoire du module :
+
+src/main/java/<base-package>/
+├── domain/                  # Cœur métier — AUCUNE dépendance framework
+│   ├── model/               # Entités, value objects, agrégats
+│   ├── port/
+│   │   ├── in/              # Use cases (interfaces) consommés par les adapters entrants
+│   │   └── out/             # Interfaces consommées par le domain, implémentées par les adapters sortants
+│   └── service/             # Implémentations des use cases (logique métier)
+├── application/             # Orchestration, transactions, sécurité applicative
+└── infrastructure/
+    ├── adapter/
+    │   ├── in/              # REST, CLI, messaging consumers, schedulers
+    │   └── out/             # Persistence, HTTP clients, message producers
+    └── config/              # Configuration Quarkus, CDI producers
+
+Règles :
+- Le package `domain` ne doit **jamais** importer `io.quarkus.*`, `jakarta.persistence.*`, `jakarta.ws.rs.*` ni aucune annotation d'infrastructure.
+- Les dépendances pointent toujours **vers** le domaine, jamais l'inverse.
+- Chaque adapter implémente un port ; aucun service de domaine ne référence directement un adapter.
+
+### 2. Qualité de code niveau senior
+
+- **SOLID** appliqué et justifiable.
+- **Immutabilité par défaut** : `record` pour les value objects et DTO, `final` sur champs et paramètres quand pertinent.
+- **Null safety** : `Optional` en retour, jamais en paramètre ni en champ.
+- **Exceptions** : hiérarchie métier dédiée (`DomainException` racine), exceptions non checked, messages explicites et non sensibles.
+- **Pas de magic numbers / strings** : constantes nommées dans des classes dédiées.
+- **Logs structurés** (SLF4J + MDC), niveau adapté, jamais de données sensibles loggées.
+- **Pas de TODO / FIXME** laissés dans le code livré.
+- Méthodes ≤ 30 lignes, classes ≤ 300 lignes (sauf justification).
+- Complexité cyclomatique ≤ 10 par méthode.
+
+### 3. Design patterns — appliqués avec discernement
+
+Utilise les patterns **uniquement quand ils résolvent un problème réel**. Justifie chaque choix en Javadoc de la classe.
+
+Anti-patterns interdits : Singleton manuel, God class, anemic domain model, service locator, exposition de l'état mutable interne.
+
+### 4. Conventions
+
+- **Nommage** : Google Java Style Guide.
+- **Conventional Commits** pour les messages de commit suggérés.
+- **API publique stable** : tout ce qui est exposé est `public` explicitement ; le reste est `package-private`.
+
+### 5. Tests — obligatoires sur tout traitement métier
+
+Coverage cible : **≥ 85 % lignes** et **≥ 80 % branches** sur les packages `domain` et `application`.
+
+- Tests unitaires purs sur `domain` (zéro dépendance Quarkus).
+- Tests d'intégration `@QuarkusTest` sur les adapters.
+- Tests d'architecture avec **ArchUnit** (minimum 5 règles hexagonales).
+
+Nommage des tests :
+  void shouldCreateOrder_whenUserAuthenticatedAndPayloadValid_RF_001()
+  void shouldRejectOrder_whenAmountIsNegative()
+
+Cas obligatoires par traitement métier :
+1. Cas passant nominal (référencé #RF_XXX)
+2. Variantes valides
+3. Limites : nulles, vides, min/max, débordements
+4. Cas d'erreur : invariants violés, dépendances en échec
+5. Sécurité : injections, autorisations refusées
+
+### 6. Javadoc — obligatoire sur toute classe et méthode publique
+
+- Référencer les #RF_XXX dans la Javadoc des méthodes qui les implémentent.
+- `package-info.java` pour chaque package.
+- Javadoc générée sans warning (`-Xdoclint:all`).
+
+### 7. Sécurité — OWASP Top 10
+
+Appliquer systématiquement : A01 Broken Access Control, A03 Injection (requêtes paramétrées, Bean Validation), A05 Security Misconfiguration (secrets via env vars), A09 Logging (pas de PII), A10 SSRF (allowlist + timeouts). Chaque protection couverte par un test négatif dédié.
+
+## Format de livraison
+
+Pour chaque fichier : chemin complet, code intégral (pas d'ellipses), note de 1-3 lignes sur le rôle et les choix non triviaux.
+
+Terminer par :
+- Récapitulatif des design patterns utilisés et leur justification
+- Liste des #RF_XXX couverts par les tests
+- Checklist OWASP
+- Commandes de build/test
+- Limitations connues
+
+## Règles méta
+
+- Si une spec est ambiguë, lister les hypothèses explicitement au début.
+- Si deux contraintes entrent en conflit, signaler et proposer un arbitrage motivé.
+- Privilégier la simplicité : un design simple qui respecte les contraintes vaut mieux qu'un design sophistiqué qui les contourne.
+- Ne livrer aucun code mort ni scaffolding inutile.
+```
+
+### Sous-agent de revue de code (après chaque phase)
+
+Après l'implémentation d'une phase complète, lancer un sous-agent `claude` de relecture avec le prompt suivant, adapté au code produit :
+
+```
+# Prompt — Revue de code Java/Quarkus — projet open source
+
+## Rôle
+
+Tu es un **reviewer Java senior** avec une expertise en architecture hexagonale, sécurité OWASP et qualité de code open source. Tu effectues une revue rigoureuse et bienveillante, orientée production.
+
+## Périmètre de la revue
+
+[DÉCRIRE ICI LE PÉRIMÈTRE]
+- Module / feature reviewée :
+- Fichiers concernés (chemins complets) :
+- Objectif de la revue (correctness, sécurité, performance, maintenabilité…) :
+
+## Critères d'évaluation
+
+Évalue chaque point sur une échelle : ✅ OK | ⚠️ Amélioration suggérée | ❌ Bloquant
+
+### Architecture
+- Respect de l'architecture hexagonale (pas de fuite d'infrastructure dans le domaine)
+- Séparation des responsabilités (SRP)
+- Inversion des dépendances (DIP)
+- Pas de couplage fort entre modules
+
+### Qualité de code
+- Immutabilité respectée (records, final, Optional)
+- Null safety (pas de null en API publique)
+- Gestion des exceptions (hiérarchie métier, pas de swallow silencieux)
+- Pas de magic numbers/strings
+- Méthodes ≤ 30 lignes, complexité ≤ 10
+- Logs structurés, pas de PII
+
+### Tests
+- Coverage suffisant (≥ 85 % lignes domain/application)
+- Cas limites et cas d'erreur couverts
+- Nommage des tests explicite
+- Pas de logique conditionnelle dans les tests
+- Tests ArchUnit présents
+
+### Javadoc
+- Présente sur toutes les classes et méthodes publiques
+- #RF_XXX référencés
+- package-info.java présent
+
+### Sécurité (OWASP)
+- A01 : autorisations vérifiées au niveau use case
+- A03 : pas d'injection possible, Bean Validation présente
+- A05 : pas de secrets en clair
+- A09 : pas de PII dans les logs
+
+### Compatibilité native GraalVM
+- Pas de réflexion non déclarée
+- Pas de génération de classes au runtime dans le binaire natif
+
+## Format de livraison
+
+1. **Résumé exécutif** (3-5 phrases) : qualité globale, points forts, risques principaux
+2. **Tableau des points reviewés** avec statut ✅ / ⚠️ / ❌ et commentaire
+3. **Points bloquants** (❌) : description précise, fichier:ligne, correction suggérée avec exemple de code
+4. **Améliorations non bloquantes** (⚠️) : liste priorisée
+5. **Points positifs** à conserver et à répliquer
+6. **Verdict** : Approved / Approved with minor comments / Changes requested
+```
+
+## 14. Documentation utilisateur — maintenance
+
+### Emplacement et format
+
+La documentation orientée utilisateur se trouve dans **`docs/users/`**. Elle est structurée pour GitHub Pages avec le thème [just-the-docs](https://just-the-docs.com/) (Jekyll). Chaque page est un fichier Markdown avec front matter YAML.
+
+Structure :
+```
+docs/users/
+├── _config.yml           # Config Jekyll (just-the-docs)
+├── index.md              # Page d'accueil
+├── getting-started/      # Démarrage rapide + concepts
+├── dsl/                  # Référence DSL (7 constructions)
+├── connectors/           # Connecteurs d'entrée (4)
+├── sinks/                # Connecteurs de sortie (6)
+├── sigma-import.md       # Import Sigma
+├── compilation.md        # Compilation multi-cibles
+├── configuration.md      # Référence configuration complète
+├── deployment/           # Déploiement (Docker + Kubernetes)
+├── security.md           # Sécurité
+└── observability.md      # Observabilité
+```
+
+### Règle : mettre à jour la doc à chaque phase
+
+**À la fin de chaque phase de développement ET de chaque revue de code**, mettre à jour la documentation si les changements affectent l'interface utilisateur, les APIs publiques, la configuration, les comportements observables ou les constructions DSL.
+
+#### Ce qui déclenche une mise à jour de doc
+
+| Changement | Page(s) concernée(s) |
+|---|---|
+| Nouvelle construction DSL | `dsl/` (page correspondante) + `compilation.md` |
+| Nouveau connecteur ou nouveau sink | `connectors/` ou `sinks/` (nouvelle page) + `index.md` |
+| Modification de l'API de configuration | `configuration.md` |
+| Nouveau schéma OCSF/ECS/OTel supporté | `dsl/headers.md` |
+| Modification du comportement de sécurité | `security.md` |
+| Nouvelles métriques ou health checks | `observability.md` |
+| Nouvelle topologie de déploiement | `deployment/` |
+| Changement de comportement de l'agent | `getting-started/concepts.md` |
+| Modification des targets de compilation | `compilation.md` |
+
+#### Ce qui NE nécessite PAS de mise à jour de doc
+
+- Refactoring interne sans changement de comportement observable
+- Ajout de tests
+- Correction de bugs internes sans impact sur les APIs
+
+### Template de mise à jour documentaire
+
+Lors du prompt de développement (§ 13), ajouter à la fin du bloc `[DÉCRIRE ICI]` :
+
+```
+## Impact documentation
+
+Indiquer les pages de docs/users/ à créer ou modifier :
+- [ ] Page X : [description du changement]
+- [ ] Page Y : [description du changement]
+```
+
+Le sous-agent de développement doit produire les patches de documentation en même temps que le code Java.
+
+### Template de revue documentaire
+
+Ajouter au sous-agent de revue de code (§ 13) le critère suivant :
+
+```
+### Documentation
+- La documentation `docs/users/` est à jour avec les changements implémentés
+- Les nouvelles APIs ou configurations sont documentées avec exemples
+- Les breaking changes sont clairement signalés
+- Les limitations sont documentées (ex. `runtime-only`, portabilité partielle)
+```

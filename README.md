@@ -1,6 +1,12 @@
 # NP4Logs
 
-NP4Logs est une réflexion personnelle sur le traitement des logs, née d'un stage en SOC dont le sujet était : *comment optimiser le traitement des alertes ?* — et de quelques années de développement logiciel avec une sensibilité pour les problématiques de sécurité. Ce n'est pas une solution prête pour la production — c'est une exploration, en code, d'une idée qui m'a trotté dans la tête : **et si on traitait les logs exactement comme des paquets réseau ?**
+NP4Logs (Networks Protocols for Logs) est un PoC né d'une réflexion personnelle sur le traitement des logs. Ce n'est pas une solution prête pour la production : c'est l'exploration en code d'une idée simple — **et si on traitait les logs exactement comme des paquets réseau ?**
+
+---
+
+## À qui s'adresse NP4Logs ?
+
+**Si vous connaissez les SIEM**, pensez à NP4Logs comme un *switch de logs programmable* : vous écrivez des règles de traitement une fois, et le compilateur les déploie sur Sentinel, SecOps, ou en natif sur un agent autonome.
 
 Les SIEM du marché (Sentinel, Splunk, Elastic, SecOps) fonctionnent tous sur le même paradigme : ingérer massivement, indexer, interroger *après coup*. Ça marche bien pour le forensique et le hunting, mais ça génère les mêmes frictions partout — des coûts d'ingestion qui explosent avec le volume, une latence qui se compte en minutes entre la production d'un log et la détection d'un incident, des règles qui se contredisent silencieusement, et un format propriétaire par plateforme qui rend chaque migration douloureuse. NP4Logs est une tentative de s'attaquer à ces frictions en empruntant les modèles du monde réseau.
 
@@ -132,14 +138,14 @@ Travail en cours — **non production-ready**.
 
 | Composant | État |
 |-----------|------|
-| DSL — grammaire | En cours |
-| Compiler frontend (ANTLR4) | En cours |
-| Compiler bytecode JVM | En cours |
-| Compiler Sentinel | Prévu V1 |
-| Compiler SecOps | Prévu V1 |
-| Agent standalone | En cours |
-| Importer Sigma | En cours |
-| Control plane distribué | V2 — non démarré |
+| DSL — grammaire | 🚧 En cours |
+| Compiler frontend (ANTLR4) | 🚧 En cours |
+| Compiler bytecode JVM | 🚧 En cours |
+| Compiler Sentinel | 📋 Prévu V1 |
+| Compiler SecOps | 📋 Prévu V1 |
+| Agent standalone | 🚧 En cours |
+| Importer Sigma | 🚧 En cours |
+| Control plane distribué | 🗓️ V2 — non démarré |
 
 ---
 
