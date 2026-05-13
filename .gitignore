@@ -32,6 +32,9 @@ Thumbs.db
 # AI instructions — notes locales, non versionnées
 .ai-instructions/
 
+# Claude Code — settings locaux
+.claude/settings.local.json
+
 # Secrets — jamais commiter
 .env
 .env.local
