@@ -1,0 +1,14 @@
+title: Brute Force Authentication
+status: stable
+description: Detects brute force authentication attempts
+logsource:
+    product: windows
+    service: security
+detection:
+    selection_fail:
+        EventID: 4625
+    condition: selection_fail | count() by IpAddress > 5
+level: high
+tags:
+    - attack.credential_access
+    - attack.t1110

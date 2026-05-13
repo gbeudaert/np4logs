@@ -1,0 +1,11 @@
+title: Failed Logon from Specific IP
+status: experimental
+logsource:
+    product: windows
+    service: security
+detection:
+    selection:
+        EventID: 4625
+        IpAddress: '1.2.3.4'
+    condition: selection
+level: high

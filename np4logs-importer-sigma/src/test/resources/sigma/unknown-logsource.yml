@@ -1,0 +1,10 @@
+title: Unknown Vendor Event
+status: experimental
+logsource:
+    product: vendor_x
+    service: proprietary
+detection:
+    selection:
+        EventType: 'ALERT'
+    condition: selection
+level: medium

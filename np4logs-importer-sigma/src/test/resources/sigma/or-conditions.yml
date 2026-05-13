@@ -1,0 +1,12 @@
+title: Logon Event Any Type
+status: experimental
+logsource:
+    product: windows
+    service: security
+detection:
+    selection_fail:
+        EventID: 4625
+    selection_success:
+        EventID: 4624
+    condition: selection_fail or selection_success
+level: low
